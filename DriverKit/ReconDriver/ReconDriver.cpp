@@ -401,10 +401,13 @@ IMPL(ReconDriver, InputComplete)
 
         struct recon_state state = {};
         if (recon_decode_input_packet(inputBytes, actualByteCount, &state)) {
+            char buttonNames[64] = {};
+            recon_format_buttons(state.buttons, buttonNames, sizeof(buttonNames));
             os_log(
                 OS_LOG_DEFAULT,
-                "OpenRecon DriverKit: decoded buttons=0x%04x dpad=(%d,%d) lt=%u rt=%u lx=%d ly=%d rx=%d ry=%d",
+                "OpenRecon DriverKit: decoded buttons=0x%04x names=%s dpad=(%d,%d) lt=%u rt=%u lx=%d ly=%d rx=%d ry=%d",
                 state.buttons,
+                buttonNames,
                 state.dpad_x,
                 state.dpad_y,
                 state.left_trigger,

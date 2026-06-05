@@ -63,6 +63,20 @@ static void test_hid_report_packing(void) {
     assert(descriptor_len > 0);
 }
 
+static void test_button_name_formatting(void) {
+    char buffer[64] = {0};
+
+    recon_format_buttons(RECON_BUTTON_A | RECON_BUTTON_RB | RECON_BUTTON_MENU, buffer, sizeof(buffer));
+    assert(strcmp(buffer, "Menu,A,RB") == 0);
+
+    recon_format_buttons(0, buffer, sizeof(buffer));
+    assert(strcmp(buffer, "none") == 0);
+
+    memset(buffer, 0, sizeof(buffer));
+    recon_format_buttons(RECON_BUTTON_A | RECON_BUTTON_B | RECON_BUTTON_X, buffer, 5);
+    assert(strcmp(buffer, "A,B") == 0);
+}
+
 static void test_usb_error_names(void) {
     assert(strcmp(recon_usb_error_name(0), "OK") == 0);
     assert(strcmp(recon_usb_error_name(-1004), "controller not openable") == 0);
@@ -134,6 +148,7 @@ int main(void) {
     test_decode_standard_xbox_packet();
     test_rejects_non_input_packet();
     test_hid_report_packing();
+    test_button_name_formatting();
     test_usb_error_names();
     test_scan_usb_configuration_finds_xbox_endpoints();
     test_scan_usb_configuration_rejects_malformed_descriptor();

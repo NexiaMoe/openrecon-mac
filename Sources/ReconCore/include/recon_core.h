@@ -75,6 +75,7 @@ struct recon_usb_endpoint_summary {
 uint16_t recon_read_le16(const uint8_t *data);
 int16_t recon_read_s16_le(const uint8_t *data);
 bool recon_decode_input_packet(const uint8_t *data, size_t len, struct recon_state *out);
+void recon_format_buttons(uint16_t buttons, char *out, size_t out_len);
 bool recon_scan_usb_configuration(const uint8_t *data, size_t len, struct recon_usb_endpoint_summary *out);
 uint8_t recon_hat_from_dpad(int8_t dpad_x, int8_t dpad_y);
 void recon_pack_hid_report(const struct recon_state *state, struct recon_hid_report *out);
