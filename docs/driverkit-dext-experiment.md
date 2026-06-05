@@ -85,7 +85,12 @@ The existing CoreHID bridge bundle ID remains separate:
 After scaffolding:
 
 ```sh
-xcodebuild -scheme ReconDriverApp -configuration Debug build
+make dext
+RECON_SIGN_IDENTITY="Apple Development: Aji Priyo Wibowo (F4G8L86C4P)" \
+RECON_DEXT_PROFILE="recondext.provisionprofile" \
+RECON_DRIVER_APP_PROFILE="recon-driver-app.provisionprofile" \
+make sign-dext
+build/driverkit/ReconDriverApp.app/Contents/MacOS/ReconDriverApp
 systemextensionsctl list
 log stream --predicate 'eventMessage CONTAINS "OpenRecon" OR process CONTAINS "recon"'
 ```
@@ -96,3 +101,24 @@ Expected early success:
 - The `.dext` is signed with `com.openrecon.recon-driver.dext`.
 - macOS prompts for or registers the system extension.
 - Logs show the driver starting against `10f5:7008`.
+
+## Current Local Blocker
+
+The `.dext` profile `recondext.provisionprofile` is valid for:
+
+- `Q6QPTTVS3D.com.openrecon.recon-driver.dext`
+
+The host app also needs a separate macOS development provisioning profile for:
+
+- `com.openrecon.recon-driver-app`
+
+That App ID must include:
+
+- `com.apple.developer.system-extension.install`
+
+Without that host-app profile, launching `ReconDriverApp` is killed by AMFI with:
+
+```text
+No matching profile found
+Code has restricted entitlements, but the validation of its code signature failed
+```

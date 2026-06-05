@@ -3,7 +3,7 @@ CFLAGS ?= -Wall -Wextra -Werror -std=c11
 LIBUSB_CFLAGS := $(shell pkg-config --cflags libusb-1.0)
 LIBUSB_LIBS := $(shell pkg-config --libs libusb-1.0)
 
-.PHONY: all test clean bridge app sign-bridge
+.PHONY: all test clean bridge app sign-bridge dext sign-dext
 
 all: usb_probe
 
@@ -15,7 +15,7 @@ test:
 	sh tests/run_core_tests.sh
 
 clean:
-	rm -rf usb_probe dist
+	rm -rf usb_probe dist build
 
 bridge:
 	swift build
@@ -25,3 +25,9 @@ app:
 
 sign-bridge:
 	sh scripts/sign_bridge.sh
+
+dext:
+	sh scripts/build_dext.sh
+
+sign-dext:
+	sh scripts/sign_dext.sh

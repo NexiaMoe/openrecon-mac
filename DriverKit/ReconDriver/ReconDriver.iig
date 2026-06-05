@@ -1,0 +1,17 @@
+#ifndef ReconDriver_h
+#define ReconDriver_h
+
+#include <Availability.h>
+#include <DriverKit/IOService.iig>
+
+class ReconDriver: public IOService
+{
+public:
+    virtual kern_return_t
+    Start(IOService *provider) override;
+
+    virtual kern_return_t
+    Stop(IOService *provider) override;
+};
+
+#endif

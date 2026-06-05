@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>ReconDriver</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.openrecon.recon-driver.dext</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>ReconDriver</string>
+  <key>CFBundlePackageType</key>
+  <string>DEXT</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>IOKitPersonalities</key>
+  <dict>
+    <key>ReconDriver</key>
+    <dict>
+      <key>CFBundleIdentifier</key>
+      <string>com.openrecon.recon-driver.dext</string>
+      <key>IOMatchCategory</key>
+      <string>com.openrecon.recon-driver.dext</string>
+      <key>IOClass</key>
+      <string>IOUserService</string>
+      <key>IOProviderClass</key>
+      <string>IOUSBHostDevice</string>
+      <key>IOUserClass</key>
+      <string>ReconDriver</string>
+      <key>IOUserServerName</key>
+      <string>com.openrecon.recon-driver.dext</string>
+      <key>idVendor</key>
+      <integer>4341</integer>
+      <key>idProduct</key>
+      <integer>28680</integer>
+    </dict>
+  </dict>
+  <key>OSBundleUsageDescription</key>
+  <string>OpenRecon uses this DriverKit extension to test direct USB matching for the Turtle Beach Recon Controller.</string>
+  <key>OSMinimumDriverKitVersion</key>
+  <string>25.0</string>
+</dict>
+</plist>

@@ -1,6 +1,7 @@
 usb_probe
 .DS_Store
 .build/
+build/
 dist/
 docs/superpowers/
 *.txt
