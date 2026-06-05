@@ -25,17 +25,26 @@ This runs the USB probe self-test and the ReconCore decoder/HID report tests.
 Phase 1 also builds `recon_bridge`, a user-space bridge that reads the physical
 controller with libusb and publishes a CoreHID virtual gamepad.
 
-Build it with:
+Build the command-line executable with:
 
 ```sh
 make bridge
 ```
 
-Sign it with an Apple Development identity:
+Build the app bundle with:
+
+```sh
+make app
+```
+
+Sign `dist/ReconBridge.app` with an Apple Development identity and a macOS
+provisioning profile:
 
 ```sh
 security find-identity -v -p codesigning
 export RECON_SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
+export RECON_PROFILE="ReconDrivers.provisionprofile"
+export RECON_BUNDLE_ID="com.openrecon.recon-bridge"
 make sign-bridge
 ```
 
@@ -48,7 +57,7 @@ com.apple.developer.hid.virtual.device
 Run the signed bridge:
 
 ```sh
-"$(swift build --show-bin-path)/recon_bridge"
+dist/ReconBridge.app/Contents/MacOS/recon_bridge
 ```
 
 Expected startup output after macOS accepts the entitlement:
@@ -85,9 +94,11 @@ No matching profile found
 Code has restricted entitlements, but the validation of its code signature failed
 ```
 
-Create or download a macOS development provisioning profile for this bridge
-after Apple grants the virtual HID entitlement to the developer account, then
-sign again with `make sign-bridge`.
+The profile must be an explicit macOS development profile for the bundle id in
+`RECON_BUNDLE_ID`; wildcard profiles are not enough unless they also contain the
+virtual HID entitlement. Create or download a macOS development provisioning
+profile for this bridge after Apple grants the virtual HID entitlement to the
+developer account, then sign again with `make sign-bridge`.
 
 ## Run
 

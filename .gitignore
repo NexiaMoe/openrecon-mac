@@ -1,3 +1,6 @@
 usb_probe
 .build/
+dist/
+*.mobileprovision
+*.provisionprofile
 *.o
