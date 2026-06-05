@@ -136,12 +136,27 @@ controller by USB vendor/product ID. It does not yet read controller packets,
 publish a replacement HID gamepad, or integrate with Steam/macOS Game
 Controllers.
 
+The current experimental code also includes a shared USB configuration
+descriptor scanner. On `Start`, the `.dext` copies configuration descriptor 0,
+scans interface and endpoint descriptors, and logs the selected interface plus
+input/output endpoint details. The scanner is unit-tested with single-interface,
+multi-interface, and malformed descriptor fixtures.
+
+If repeated same-session upgrades fail with `OSSystemExtensionErrorDomain
+Code=4`, check `systemextensionsctl list`. `sysextd` may reject another upgrade
+while an older OpenRecon entry remains `terminating_for_upgrade_via_delegate`.
+Unplugging/replugging the controller or rebooting should let macOS tear down the
+old service and start the newest registered `.dext`.
+
 ## Next DriverKit Work
 
-The next useful slice is USB data-plane access:
+The next useful slice is USB data-plane access after descriptor logging is
+confirmed from a fresh service start:
 
-- Open the relevant USB interface(s) in DriverKit.
-- Discover interrupt endpoints and packet shape from the device.
+- Open the selected USB interface in DriverKit.
+- Copy the selected input/output pipes.
+- Send the existing Xbox-style init packet.
+- Read and log raw input packets from the interrupt IN endpoint.
 - Log raw input reports in the `.dext`.
 - Port the existing `ReconCore` decoder into the DriverKit path.
 - Decide whether to publish gamepad state through DriverKit HID or bridge it to

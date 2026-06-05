@@ -3,7 +3,7 @@
 #include <string.h>
 
 uint16_t recon_read_le16(const uint8_t *data) {
-    return (uint16_t)data[0] | ((uint16_t)data[1] << 8);
+    return (uint16_t)((uint16_t)data[0] | ((uint16_t)data[1] << 8));
 }
 
 int16_t recon_read_s16_le(const uint8_t *data) {

@@ -32,6 +32,22 @@ xcrun iig \
 mkdir -p "$DERIVED_DIR/DriverKit"
 cp "$DERIVED_DIR/ReconDriver.h" "$DERIVED_DIR/DriverKit/ReconDriver.h"
 
+xcrun --sdk driverkit clang \
+  -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
+  -isysroot "$DRIVERKIT_SDK" \
+  -Wall -Wextra -Werror \
+  -ISources/ReconCore/include \
+  -c Sources/ReconCore/recon_decoder.c \
+  -o "$DERIVED_DIR/recon_decoder.o"
+
+xcrun --sdk driverkit clang \
+  -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
+  -isysroot "$DRIVERKIT_SDK" \
+  -Wall -Wextra -Werror \
+  -ISources/ReconCore/include \
+  -c Sources/ReconCore/recon_usb_descriptors.c \
+  -o "$DERIVED_DIR/recon_usb_descriptors.o"
+
 xcrun --sdk driverkit clang++ \
   -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
   -isysroot "$DRIVERKIT_SDK" \
@@ -41,10 +57,13 @@ xcrun --sdk driverkit clang++ \
   -I"$DERIVED_DIR" \
   -I"$DERIVED_DIR/DriverKit" \
   -IDriverKit/ReconDriver \
+  -ISources/ReconCore/include \
   -iframework "$DRIVERKIT_SDK/System/DriverKit/System/Library/Frameworks" \
   -o "$DEXT_CONTENTS/MacOS/ReconDriver" \
   "$DERIVED_DIR/ReconDriver.iig.cpp" \
   DriverKit/ReconDriver/ReconDriver.cpp \
+  "$DERIVED_DIR/recon_decoder.o" \
+  "$DERIVED_DIR/recon_usb_descriptors.o" \
   -framework DriverKit \
   -framework USBDriverKit
 

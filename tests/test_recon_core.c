@@ -70,11 +70,74 @@ static void test_usb_error_names(void) {
     assert(strcmp(recon_usb_error_name(-1006), "Xbox init failed") == 0);
 }
 
+static void test_scan_usb_configuration_finds_xbox_endpoints(void) {
+    const uint8_t config[] = {
+        0x09, 0x02, 0x20, 0x00, 0x01, 0x01, 0x00, 0xa0, 0xfa,
+        0x09, 0x04, 0x00, 0x00, 0x02, 0xff, 0x47, 0xd0, 0x00,
+        0x07, 0x05, 0x81, 0x03, 0x40, 0x00, 0x04,
+        0x07, 0x05, 0x01, 0x03, 0x40, 0x00, 0x04
+    };
+    struct recon_usb_endpoint_summary summary = {0};
+
+    assert(recon_scan_usb_configuration(config, sizeof(config), &summary));
+    assert(summary.interface_count == 1);
+    assert(summary.endpoint_count == 2);
+    assert(summary.interface_number == 0);
+    assert(summary.interface_class == 0xff);
+    assert(summary.interface_subclass == 0x47);
+    assert(summary.interface_protocol == 0xd0);
+    assert(summary.has_input);
+    assert(summary.input_endpoint == RECON_XBOXONE_IN_ENDPOINT);
+    assert(summary.input_attributes == 0x03);
+    assert(summary.input_max_packet_size == 64);
+    assert(summary.input_interval == 4);
+    assert(summary.has_output);
+    assert(summary.output_endpoint == RECON_XBOXONE_OUT_ENDPOINT);
+    assert(summary.output_attributes == 0x03);
+    assert(summary.output_max_packet_size == 64);
+    assert(summary.output_interval == 4);
+}
+
+static void test_scan_usb_configuration_rejects_malformed_descriptor(void) {
+    const uint8_t config[] = {
+        0x09, 0x02, 0x10, 0x00, 0x01, 0x01, 0x00, 0xa0, 0xfa,
+        0x00, 0x04
+    };
+    struct recon_usb_endpoint_summary summary = {0};
+
+    assert(!recon_scan_usb_configuration(config, sizeof(config), &summary));
+}
+
+static void test_scan_usb_configuration_keeps_endpoints_on_same_interface(void) {
+    const uint8_t config[] = {
+        0x09, 0x02, 0x30, 0x00, 0x02, 0x01, 0x00, 0xa0, 0xfa,
+        0x09, 0x04, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00, 0x00,
+        0x07, 0x05, 0x82, 0x01, 0xc0, 0x00, 0x01,
+        0x09, 0x04, 0x01, 0x00, 0x02, 0xff, 0x47, 0xd0, 0x00,
+        0x07, 0x05, 0x83, 0x03, 0x40, 0x00, 0x04,
+        0x07, 0x05, 0x03, 0x03, 0x40, 0x00, 0x04
+    };
+    struct recon_usb_endpoint_summary summary = {0};
+
+    assert(recon_scan_usb_configuration(config, sizeof(config), &summary));
+    assert(summary.interface_count == 2);
+    assert(summary.endpoint_count == 3);
+    assert(summary.interface_number == 1);
+    assert(summary.interface_class == 0xff);
+    assert(summary.interface_subclass == 0x47);
+    assert(summary.interface_protocol == 0xd0);
+    assert(summary.input_endpoint == 0x83);
+    assert(summary.output_endpoint == 0x03);
+}
+
 int main(void) {
     test_decode_standard_xbox_packet();
     test_rejects_non_input_packet();
     test_hid_report_packing();
     test_usb_error_names();
+    test_scan_usb_configuration_finds_xbox_endpoints();
+    test_scan_usb_configuration_rejects_malformed_descriptor();
+    test_scan_usb_configuration_keeps_endpoints_on_same_interface();
     puts("core tests passed");
     return 0;
 }
