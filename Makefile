@@ -12,6 +12,7 @@ usb_probe: usb_probe.c
 
 test:
 	sh tests/run_probe_self_test.sh
+	sh tests/run_core_tests.sh
 
 clean:
 	rm -f usb_probe
