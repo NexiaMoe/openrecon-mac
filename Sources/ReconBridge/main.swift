@@ -23,6 +23,30 @@ final class VirtualGamepadDelegate: HIDVirtualDeviceDelegate {
     }
 }
 
+final class BridgeContext {
+    let device: HIDVirtualDevice
+
+    init(device: HIDVirtualDevice) {
+        self.device = device
+    }
+
+    func send(_ state: recon_state) {
+        var report = recon_hid_report()
+        var mutableState = state
+        recon_pack_hid_report(&mutableState, &report)
+        let data = withUnsafeBytes(of: report) { Data($0) }
+        let device = self.device
+
+        Task {
+            do {
+                try await device.dispatchInputReport(data: data, timestamp: .now)
+            } catch {
+                print("dispatch input report failed: \(error)")
+            }
+        }
+    }
+}
+
 func makeDescriptorData() -> Data {
     var len = 0
     guard let pointer = recon_hid_descriptor(&len) else {
@@ -56,10 +80,32 @@ struct ReconBridge {
         }
 
         await device.activate(delegate: VirtualGamepadDelegate())
-        print("virtual gamepad active; press Ctrl-C to stop")
+        print("virtual gamepad active")
 
-        while true {
-            try? await Task.sleep(for: .seconds(60))
+        let context = BridgeContext(device: device)
+        var usbDevice: OpaquePointer?
+        let openResult = recon_usb_open(&usbDevice)
+        guard openResult == 0, let opened = usbDevice else {
+            fputs("failed to open USB controller: \(String(cString: recon_usb_error_name(openResult)))\n", stderr)
+            exit(1)
         }
+        defer { recon_usb_close(opened) }
+
+        let initResult = recon_usb_send_init(opened)
+        guard initResult == 0 else {
+            fputs("failed to send Xbox init: \(String(cString: recon_usb_error_name(initResult)))\n", stderr)
+            exit(1)
+        }
+        print("USB controller initialized")
+
+        let callback: recon_input_callback = { statePointer, rawContext in
+            guard let statePointer, let rawContext else { return }
+            let bridgeContext = Unmanaged<BridgeContext>.fromOpaque(rawContext).takeUnretainedValue()
+            bridgeContext.send(statePointer.pointee)
+        }
+
+        let retainedContext = Unmanaged.passUnretained(context).toOpaque()
+        let readResult = recon_usb_read_loop(opened, callback, retainedContext)
+        fputs("USB read loop ended: \(String(cString: recon_usb_error_name(readResult)))\n", stderr)
     }
 }

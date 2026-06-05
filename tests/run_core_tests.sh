@@ -3,11 +3,13 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-cc -Wall -Wextra -Werror -std=c11 \
+cc $(pkg-config --cflags libusb-1.0) -Wall -Wextra -Werror -std=c11 \
   -ISources/ReconCore/include \
   -o /tmp/recon_core_tests \
   tests/test_recon_core.c \
   Sources/ReconCore/recon_decoder.c \
-  Sources/ReconCore/recon_hid_report.c
+  Sources/ReconCore/recon_hid_report.c \
+  Sources/ReconCore/recon_usb.c \
+  $(pkg-config --libs libusb-1.0)
 
 /tmp/recon_core_tests

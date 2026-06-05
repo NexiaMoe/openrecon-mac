@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 static void test_decode_standard_xbox_packet(void) {
     uint8_t packet[36] = {
@@ -62,10 +63,18 @@ static void test_hid_report_packing(void) {
     assert(descriptor_len > 0);
 }
 
+static void test_usb_error_names(void) {
+    assert(strcmp(recon_usb_error_name(0), "OK") == 0);
+    assert(strcmp(recon_usb_error_name(-1004), "controller not openable") == 0);
+    assert(strcmp(recon_usb_error_name(-1005), "claim interface failed") == 0);
+    assert(strcmp(recon_usb_error_name(-1006), "Xbox init failed") == 0);
+}
+
 int main(void) {
     test_decode_standard_xbox_packet();
     test_rejects_non_input_packet();
     test_hid_report_packing();
+    test_usb_error_names();
     puts("core tests passed");
     return 0;
 }

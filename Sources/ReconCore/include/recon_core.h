@@ -54,4 +54,14 @@ uint8_t recon_hat_from_dpad(int8_t dpad_x, int8_t dpad_y);
 void recon_pack_hid_report(const struct recon_state *state, struct recon_hid_report *out);
 const uint8_t *recon_hid_descriptor(size_t *len);
 
+struct recon_usb_device;
+
+typedef void (*recon_input_callback)(const struct recon_state *state, void *context);
+
+int recon_usb_open(struct recon_usb_device **out);
+int recon_usb_send_init(struct recon_usb_device *device);
+int recon_usb_read_loop(struct recon_usb_device *device, recon_input_callback callback, void *context);
+void recon_usb_close(struct recon_usb_device *device);
+const char *recon_usb_error_name(int code);
+
 #endif
