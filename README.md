@@ -18,6 +18,77 @@ make
 make test
 ```
 
+This runs the USB probe self-test and the ReconCore decoder/HID report tests.
+
+## Virtual Gamepad Bridge
+
+Phase 1 also builds `recon_bridge`, a user-space bridge that reads the physical
+controller with libusb and publishes a CoreHID virtual gamepad.
+
+Build it with:
+
+```sh
+make bridge
+```
+
+Sign it with an Apple Development identity:
+
+```sh
+security find-identity -v -p codesigning
+export RECON_SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
+make sign-bridge
+```
+
+The signing step embeds:
+
+```text
+com.apple.developer.hid.virtual.device
+```
+
+Run the signed bridge:
+
+```sh
+"$(swift build --show-bin-path)/recon_bridge"
+```
+
+Expected startup output after macOS accepts the entitlement:
+
+```text
+virtual gamepad active
+USB controller initialized
+```
+
+Then verify that macOS sees the virtual gamepad:
+
+```sh
+hidutil list | rg -i "recon|openrecon|gamepad|10f5|7008"
+ioreg -r -c IOHIDDevice -l -w0 | rg -i "recon|openrecon|10f5|7008"
+```
+
+### Provisioning Profile Requirement
+
+`com.apple.developer.hid.virtual.device` is a restricted entitlement. A valid
+Apple Development certificate can sign the binary, but macOS still requires an
+eligible provisioning profile that grants this entitlement to the executable's
+signing identity.
+
+If the bridge is killed immediately, check:
+
+```sh
+log show --last 5m --style compact --predicate 'eventMessage CONTAINS "recon_bridge" OR process == "recon_bridge"'
+```
+
+Known failure when the profile is missing:
+
+```text
+No matching profile found
+Code has restricted entitlements, but the validation of its code signature failed
+```
+
+Create or download a macOS development provisioning profile for this bridge
+after Apple grants the virtual HID entitlement to the developer account, then
+sign again with `make sign-bridge`.
+
 ## Run
 
 Quit apps that may open controllers first, especially Steam and browsers with
