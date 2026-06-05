@@ -54,6 +54,7 @@ struct recon_hid_report {
 struct recon_usb_endpoint_summary {
     size_t interface_count;
     size_t endpoint_count;
+    uint8_t configuration_value;
     uint8_t interface_number;
     uint8_t alternate_setting;
     uint8_t interface_class;

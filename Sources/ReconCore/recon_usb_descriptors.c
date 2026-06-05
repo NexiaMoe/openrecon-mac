@@ -71,6 +71,7 @@ bool recon_scan_usb_configuration(
     if (total_len < 9 || total_len > len) return false;
 
     memset(out, 0, sizeof(*out));
+    out->configuration_value = data[5];
     for (offset = 0; offset < total_len;) {
         const uint8_t *descriptor;
         uint8_t descriptor_len;
@@ -93,6 +94,7 @@ bool recon_scan_usb_configuration(
 
             out->interface_count++;
             memset(&current, 0, sizeof(current));
+            current.configuration_value = out->configuration_value;
             current.interface_number = descriptor[2];
             current.alternate_setting = descriptor[3];
             current.interface_class = descriptor[5];
