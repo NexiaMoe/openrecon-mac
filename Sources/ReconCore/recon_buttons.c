@@ -17,7 +17,8 @@ static const struct recon_button_name kReconButtonNames[] = {
     { RECON_BUTTON_LB, "LB" },
     { RECON_BUTTON_RB, "RB" },
     { RECON_BUTTON_LS, "LS" },
-    { RECON_BUTTON_RS, "RS" }
+    { RECON_BUTTON_RS, "RS" },
+    { RECON_BUTTON_SHARE, "Share" }
 };
 
 static bool recon_append_button_name(char *out, size_t out_len, size_t *used, const char *name, bool first) {

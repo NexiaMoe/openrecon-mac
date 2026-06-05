@@ -2,13 +2,13 @@
 #define ReconDriver_h
 
 #include <Availability.h>
-#include <DriverKit/IOService.iig>
 #include <DriverKit/IOBufferMemoryDescriptor.iig>
 #include <DriverKit/OSAction.iig>
+#include <HIDDriverKit/IOUserHIDDevice.iig>
 #include <USBDriverKit/IOUSBHostInterface.iig>
 #include <USBDriverKit/IOUSBHostPipe.iig>
 
-class ReconDriver: public IOService
+class ReconDriver: public IOUserHIDDevice
 {
 public:
     virtual kern_return_t
@@ -23,15 +23,32 @@ public:
                   uint32_t actualByteCount,
                   uint64_t completionTimestamp) TYPE(IOUSBHostPipe::CompleteAsyncIO);
 
+protected:
+    virtual bool
+    handleStart(IOService *provider) override;
+
+    virtual OSDictionary *
+    newDeviceDescription() override;
+
+    virtual OSData *
+    newReportDescriptor() override;
+
+    virtual void
+    CompleteReport(OSAction *action TARGET,
+                   IOReturn status,
+                   uint32_t actualByteCount) TYPE(IOHIDDevice::CompleteReport) override;
+
 private:
     IOUSBHostInterface *usbInterface = nullptr;
     IOUSBHostPipe *inputPipe = nullptr;
     IOUSBHostPipe *outputPipe = nullptr;
     IOBufferMemoryDescriptor *inputBuffer = nullptr;
     IOBufferMemoryDescriptor *outputBuffer = nullptr;
+    IOBufferMemoryDescriptor *hidReportBuffer = nullptr;
     OSAction *inputAction = nullptr;
     uint8_t *inputBytes = nullptr;
     uint8_t *outputBytes = nullptr;
+    uint8_t *hidReportBytes = nullptr;
     uint32_t inputLogCount = 0;
     bool inputReadArmed = false;
 };

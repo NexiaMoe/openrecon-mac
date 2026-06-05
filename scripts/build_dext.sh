@@ -34,35 +34,48 @@ cp "$DERIVED_DIR/ReconDriver.h" "$DERIVED_DIR/DriverKit/ReconDriver.h"
 
 xcrun --sdk driverkit clang \
   -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
-  -isysroot "$DRIVERKIT_SDK" \
-  -Wall -Wextra -Werror \
-  -ISources/ReconCore/include \
-  -c Sources/ReconCore/recon_buttons.c \
+	  -isysroot "$DRIVERKIT_SDK" \
+	  -Wall -Wextra -Werror \
+	  ${RECON_DRIVER_CFLAGS:-} \
+	  -ISources/ReconCore/include \
+	  -c Sources/ReconCore/recon_buttons.c \
   -o "$DERIVED_DIR/recon_buttons.o"
 
 xcrun --sdk driverkit clang \
   -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
-  -isysroot "$DRIVERKIT_SDK" \
-  -Wall -Wextra -Werror \
-  -ISources/ReconCore/include \
-  -c Sources/ReconCore/recon_decoder.c \
+	  -isysroot "$DRIVERKIT_SDK" \
+	  -Wall -Wextra -Werror \
+	  ${RECON_DRIVER_CFLAGS:-} \
+	  -ISources/ReconCore/include \
+	  -c Sources/ReconCore/recon_decoder.c \
   -o "$DERIVED_DIR/recon_decoder.o"
 
 xcrun --sdk driverkit clang \
   -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
-  -isysroot "$DRIVERKIT_SDK" \
-  -Wall -Wextra -Werror \
-  -ISources/ReconCore/include \
-  -c Sources/ReconCore/recon_usb_descriptors.c \
+	  -isysroot "$DRIVERKIT_SDK" \
+	  -Wall -Wextra -Werror \
+	  ${RECON_DRIVER_CFLAGS:-} \
+	  -ISources/ReconCore/include \
+	  -c Sources/ReconCore/recon_hid_report.c \
+  -o "$DERIVED_DIR/recon_hid_report.o"
+
+xcrun --sdk driverkit clang \
+  -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
+	  -isysroot "$DRIVERKIT_SDK" \
+	  -Wall -Wextra -Werror \
+	  ${RECON_DRIVER_CFLAGS:-} \
+	  -ISources/ReconCore/include \
+	  -c Sources/ReconCore/recon_usb_descriptors.c \
   -o "$DERIVED_DIR/recon_usb_descriptors.o"
 
 xcrun --sdk driverkit clang++ \
   -target "$ARCH-apple-driverkit$DRIVERKIT_VERSION" \
   -isysroot "$DRIVERKIT_SDK" \
   -fvisibility=hidden \
-  -fvisibility-inlines-hidden \
-  -Wall -Wextra -Werror \
-  -I"$DERIVED_DIR" \
+	  -fvisibility-inlines-hidden \
+	  -Wall -Wextra -Werror \
+	  ${RECON_DRIVER_CXXFLAGS:-} \
+	  -I"$DERIVED_DIR" \
   -I"$DERIVED_DIR/DriverKit" \
   -IDriverKit/ReconDriver \
   -ISources/ReconCore/include \
@@ -72,8 +85,10 @@ xcrun --sdk driverkit clang++ \
   DriverKit/ReconDriver/ReconDriver.cpp \
   "$DERIVED_DIR/recon_buttons.o" \
   "$DERIVED_DIR/recon_decoder.o" \
+  "$DERIVED_DIR/recon_hid_report.o" \
   "$DERIVED_DIR/recon_usb_descriptors.o" \
   -framework DriverKit \
+  -framework HIDDriverKit \
   -framework USBDriverKit
 
 cp Resources/ReconDriverInfo.plist "$DEXT_CONTENTS/Info.plist"

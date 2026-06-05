@@ -18,23 +18,38 @@ final class ExtensionRequestDelegate: NSObject, OSSystemExtensionRequestDelegate
     }
 
     func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
-        print("DriverKit extension activation finished: \(result)")
+        print("DriverKit extension request finished: \(result)")
         exit(0)
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        fputs("DriverKit extension activation failed: \(error)\n", stderr)
+        fputs("DriverKit extension request failed: \(error)\n", stderr)
         exit(1)
     }
 }
 
 let delegate = ExtensionRequestDelegate()
-let request = OSSystemExtensionRequest.activationRequest(
-    forExtensionWithIdentifier: dextIdentifier,
-    queue: .main
-)
+let command = CommandLine.arguments.dropFirst().first ?? "activate"
+let request: OSSystemExtensionRequest
+
+switch command {
+case "activate":
+    request = OSSystemExtensionRequest.activationRequest(
+        forExtensionWithIdentifier: dextIdentifier,
+        queue: .main
+    )
+case "deactivate":
+    request = OSSystemExtensionRequest.deactivationRequest(
+        forExtensionWithIdentifier: dextIdentifier,
+        queue: .main
+    )
+default:
+    fputs("Usage: ReconDriverApp [activate|deactivate]\n", stderr)
+    exit(64)
+}
+
 request.delegate = delegate
 OSSystemExtensionManager.shared.submitRequest(request)
 
-print("Submitted activation request for \(dextIdentifier).")
+print("Submitted \(command) request for \(dextIdentifier).")
 RunLoop.main.run()
