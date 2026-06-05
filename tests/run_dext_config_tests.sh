@@ -21,7 +21,7 @@ if /usr/libexec/PlistBuddy -c 'Print :IOKitPersonalities:ReconGameControllerIOSe
   exit 1
 fi
 
-test "$version" = "41"
+test "$version" = "43"
 test "$match_category" = ""
 test "$io_class" = "AppleUserHIDDevice"
 test "$provider_class" = "IOUSBHostDevice"
@@ -38,10 +38,15 @@ rg -q 'RegisterService\(\)' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_HID_VENDOR_ID' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_HID_MANUFACTURER' DriverKit/ReconDriver/ReconDriver.cpp
 rg -F -q '3 * RECON_INPUT_BUFFER_SIZE' DriverKit/ReconDriver/ReconDriver.cpp
+rg -F -q 'RECON_OUTPUT_BUFFER_SIZE' DriverKit/ReconDriver/ReconDriver.cpp
 rg -F -q '%{public}s len=%u bytes=%{public}s' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_DRIVER_CFLAGS' scripts/build_dext.sh
 rg -q 'RECON_DRIVER_CXXFLAGS' scripts/build_dext.sh
 rg -q 'SetStringProperty\(description, "ProductCategory", "HID"\)' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_ENABLE_GUIDE_REPORT' DriverKit/ReconDriver/ReconDriver.cpp
+
+output_address_line="$(rg -n 'GetBufferBytes\(driver->outputBuffer, RECON_OUTPUT_BUFFER_SIZE' DriverKit/ReconDriver/ReconDriver.cpp | cut -d: -f1)"
+init_length_line="$(rg -n 'outputBuffer->SetLength\(sizeof\(kReconXboxInitPacket\)\)' DriverKit/ReconDriver/ReconDriver.cpp | cut -d: -f1)"
+test "$output_address_line" -lt "$init_length_line"
 
 echo "dext config tests passed"

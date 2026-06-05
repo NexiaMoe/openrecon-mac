@@ -17,6 +17,13 @@ public:
     virtual kern_return_t
     Stop(IOService *provider) override;
 
+    virtual kern_return_t
+    setReport(IOMemoryDescriptor *report,
+              IOHIDReportType reportType,
+              IOOptionBits options,
+              uint32_t completionTimeout,
+              OSAction *action) override;
+
     virtual void
     InputComplete(OSAction *action TARGET,
                   IOReturn status,

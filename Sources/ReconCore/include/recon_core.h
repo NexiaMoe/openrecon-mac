@@ -14,6 +14,10 @@ extern "C" {
 #define RECON_XBOXONE_OUT_ENDPOINT 0x01
 #define RECON_XBOXONE_IN_ENDPOINT 0x81
 #define RECON_XBOXONE_POWER_ON_LEN 5
+#define RECON_XBOXONE_RUMBLE_HID_REPORT_ID 0x01
+#define RECON_XBOXONE_RUMBLE_HID_PAYLOAD_LEN 12
+#define RECON_XBOXONE_RUMBLE_HID_REPORT_LEN 13
+#define RECON_XBOXONE_RUMBLE_USB_PACKET_LEN 13
 #define RECON_HID_INPUT_REPORT_ID 1
 #define RECON_HID_GENERIC_INPUT_REPORT_LEN 16
 #define RECON_HID_XBOX_INPUT_REPORT_ID 0x20
@@ -122,6 +126,7 @@ uint8_t recon_hat_from_dpad(int8_t dpad_x, int8_t dpad_y);
 void recon_pack_hid_report(const struct recon_state *state, struct recon_hid_report *out);
 void recon_pack_hid_input_report(const struct recon_state *state, uint8_t out[RECON_HID_INPUT_REPORT_LEN]);
 void recon_pack_xbox_guide_input_report(uint8_t sequence, bool pressed, uint8_t out[RECON_HID_XBOX_GUIDE_REPORT_LEN]);
+bool recon_pack_xbox_rumble_usb_packet(uint8_t report_id, const uint8_t *report, size_t report_len, uint8_t out[RECON_XBOXONE_RUMBLE_USB_PACKET_LEN]);
 void recon_pack_game_controller_event(const struct recon_state *state, struct recon_game_controller_event *out);
 const uint8_t *recon_hid_descriptor(size_t *len);
 

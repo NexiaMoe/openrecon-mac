@@ -165,6 +165,36 @@ void recon_pack_xbox_guide_input_report(uint8_t sequence, bool pressed, uint8_t 
     out[5] = 0x00;
 }
 
+bool recon_pack_xbox_rumble_usb_packet(
+    uint8_t report_id,
+    const uint8_t *report,
+    size_t report_len,
+    uint8_t out[RECON_XBOXONE_RUMBLE_USB_PACKET_LEN]
+) {
+    const uint8_t *payload = NULL;
+
+    if (report == NULL || out == NULL) {
+        return false;
+    }
+
+    if (report_len == RECON_XBOXONE_RUMBLE_HID_PAYLOAD_LEN &&
+        report_id == RECON_XBOXONE_RUMBLE_HID_REPORT_ID) {
+        payload = report;
+    } else if (report_len == RECON_XBOXONE_RUMBLE_HID_REPORT_LEN &&
+               report[0] == RECON_XBOXONE_RUMBLE_HID_REPORT_ID &&
+               (report_id == 0 || report_id == RECON_XBOXONE_RUMBLE_HID_REPORT_ID)) {
+        payload = report + 1;
+    } else {
+        return false;
+    }
+
+    out[0] = 0x09;
+    for (size_t i = 0; i < RECON_XBOXONE_RUMBLE_HID_PAYLOAD_LEN; i++) {
+        out[i + 1] = payload[i];
+    }
+    return true;
+}
+
 static int32_t recon_fixed_button(bool pressed) {
     return pressed ? RECON_FIXED_ONE : 0;
 }

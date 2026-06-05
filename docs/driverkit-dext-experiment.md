@@ -150,15 +150,53 @@ old service and start the newest registered `.dext`.
 
 ## Next DriverKit Work
 
-The next useful slice is USB data-plane access after descriptor logging is
-confirmed from a fresh service start:
+The current DriverKit slice opens the selected USB interface, copies the
+interrupt input/output pipes, sends the Xbox-style init packet, reads raw input
+packets, decodes controller state through `ReconCore`, and publishes an
+Xbox-compatible HID device.
 
-- Open the selected USB interface in DriverKit.
-- Copy the selected input/output pipes.
-- Send the existing Xbox-style init packet.
-- Read and log raw input packets from the interrupt IN endpoint.
-- Log raw input reports in the `.dext`.
-- Port the existing `ReconCore` decoder into the DriverKit path.
-- Decide whether to publish gamepad state through DriverKit HID or bridge it to
-  the existing CoreHID virtual gamepad until the Virtual HID entitlement is
-  granted.
+Verified local HID identity:
+
+- Virtual HID VID/PID: `045e:0b12`
+- Manufacturer: `Microsoft`
+- Product: `Controller`
+- Transport: `USB`
+- `MaxInputReportSize = 19`
+- `MaxOutputReportSize = 13`
+
+Bundle version `43` fixed an output-buffer start regression from version `42`.
+The driver now validates the full 64-byte output buffer before shortening it for
+the 5-byte Xbox init packet. This keeps the controller LED/init path working and
+leaves enough buffer capacity for 13-byte rumble packets.
+
+Rumble is implemented through DriverKit `setReport` for HID output report ID
+`1`. The driver accepts the 12-byte HID payload, converts it to the 13-byte
+Xbox USB rumble packet, and writes it to the controller output pipe.
+
+Manual rumble verification:
+
+```sh
+make hid-rumble-test
+```
+
+Expected output:
+
+```text
+rumble on ret=0x0
+rumble off ret=0x0
+```
+
+Expected driver logs:
+
+```text
+OpenRecon DriverKit: setReport type=1 id=0x01 ...
+OpenRecon DriverKit: rumble write ret=0x0 transferred=13
+```
+
+Steam currently detects the controller and input works, but Steam's rumble test
+does not send a rumble `setReport` to the OpenRecon HID device. IORegistry shows
+Apple's `AppleGCSyntheticDevice` for the game-controller layer has
+`MaxOutputReportSize = 0`, while the raw OpenRecon HID device has
+`MaxOutputReportSize = 13`. The next useful investigation is how to make the
+GameController synthetic layer expose output/rumble, or whether Steam must be
+made to target the raw HID service instead of the synthetic service.

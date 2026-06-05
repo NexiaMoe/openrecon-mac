@@ -195,6 +195,43 @@ static void test_xbox_compat_guide_report_pulse(void) {
     assert(report[4] == 0x00);
 }
 
+static void test_xbox_rumble_output_report_is_packed_for_usb(void) {
+    const uint8_t hid_payload[RECON_XBOXONE_RUMBLE_HID_PAYLOAD_LEN] = {
+        0x00, 0x2a, 0x09, 0x00, 0x0f, 0x00,
+        0x00, 0x64, 0x32, 0xff, 0x00, 0xff
+    };
+    const uint8_t hid_report[RECON_XBOXONE_RUMBLE_HID_REPORT_LEN] = {
+        RECON_XBOXONE_RUMBLE_HID_REPORT_ID,
+        0x00, 0x2a, 0x09, 0x00, 0x0f, 0x00,
+        0x00, 0x64, 0x32, 0xff, 0x00, 0xff
+    };
+    const uint8_t expected_usb[RECON_XBOXONE_RUMBLE_USB_PACKET_LEN] = {
+        0x09, 0x00, 0x2a, 0x09, 0x00, 0x0f, 0x00,
+        0x00, 0x64, 0x32, 0xff, 0x00, 0xff
+    };
+    uint8_t usb_packet[RECON_XBOXONE_RUMBLE_USB_PACKET_LEN] = {0};
+
+    assert(recon_pack_xbox_rumble_usb_packet(
+        RECON_XBOXONE_RUMBLE_HID_REPORT_ID,
+        hid_payload,
+        sizeof(hid_payload),
+        usb_packet
+    ));
+    assert(memcmp(usb_packet, expected_usb, sizeof(expected_usb)) == 0);
+
+    memset(usb_packet, 0, sizeof(usb_packet));
+    assert(recon_pack_xbox_rumble_usb_packet(0, hid_report, sizeof(hid_report), usb_packet));
+    assert(memcmp(usb_packet, expected_usb, sizeof(expected_usb)) == 0);
+
+    assert(!recon_pack_xbox_rumble_usb_packet(5, hid_payload, sizeof(hid_payload), usb_packet));
+    assert(!recon_pack_xbox_rumble_usb_packet(
+        RECON_XBOXONE_RUMBLE_HID_REPORT_ID,
+        hid_payload,
+        sizeof(hid_payload) - 1,
+        usb_packet
+    ));
+}
+
 static void test_hid_descriptor_uses_report_id_hat_null_state_and_clears_physical_range_before_axes(void) {
     size_t descriptor_len = 0;
     const uint8_t *descriptor = recon_hid_descriptor(&descriptor_len);
@@ -381,6 +418,7 @@ int main(void) {
     test_hid_input_report_bytes_match_descriptor();
     test_xbox_compat_hid_report_includes_share_button();
     test_xbox_compat_guide_report_pulse();
+    test_xbox_rumble_output_report_is_packed_for_usb();
     test_hid_descriptor_uses_report_id_hat_null_state_and_clears_physical_range_before_axes();
     test_game_controller_event_mapping_uses_fixed_point_values();
     test_button_name_formatting();

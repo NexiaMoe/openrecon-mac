@@ -2,6 +2,7 @@
 
 #include <DriverKit/IOLib.h>
 #include <DriverKit/IOBufferMemoryDescriptor.h>
+#include <DriverKit/IOMemoryMap.h>
 #include <DriverKit/OSData.h>
 #include <DriverKit/OSDictionary.h>
 #include <DriverKit/OSNumber.h>
@@ -37,6 +38,7 @@
 #include "ReconDriver.h"
 
 #define RECON_INPUT_BUFFER_SIZE 64
+#define RECON_OUTPUT_BUFFER_SIZE 64
 #define RECON_MAX_LOGGED_INPUTS 256
 
 #ifndef RECON_HID_VENDOR_ID
@@ -67,7 +69,7 @@ static void
 LogRawBytes(const char *prefix, const uint8_t *data, uint32_t len)
 {
     char hex[3 * RECON_INPUT_BUFFER_SIZE + 1] = {};
-    uint32_t limit = len < RECON_INPUT_BUFFER_SIZE ? len : RECON_INPUT_BUFFER_SIZE;
+    uint32_t limit = len < RECON_OUTPUT_BUFFER_SIZE ? len : RECON_OUTPUT_BUFFER_SIZE;
     uint32_t offset = 0;
 
     for (uint32_t i = 0; i < limit && offset + 3 < sizeof(hex); i++) {
@@ -250,6 +252,33 @@ DispatchHIDInputReport(ReconDriver *driver, const struct recon_state *state, uin
     return DispatchHIDInputReportBytes(driver, report, sizeof(report), timestamp);
 }
 
+static kern_return_t
+DispatchXboxRumbleReport(ReconDriver *driver, const uint8_t *report, size_t reportLength, uint8_t reportId)
+{
+    uint8_t packet[RECON_XBOXONE_RUMBLE_USB_PACKET_LEN] = {};
+    if (!recon_pack_xbox_rumble_usb_packet(reportId, report, reportLength, packet)) {
+        return kIOReturnUnsupported;
+    }
+
+    if (driver->outputPipe == nullptr || driver->outputBuffer == nullptr || driver->outputBytes == nullptr) {
+        return kIOReturnNotReady;
+    }
+
+    kern_return_t ret = driver->outputBuffer->SetLength(sizeof(packet));
+    if (ret != kIOReturnSuccess) {
+        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: rumble SetLength failed ret=0x%x", ret);
+        return ret;
+    }
+
+    memcpy(driver->outputBytes, packet, sizeof(packet));
+    LogRawBytes("OpenRecon DriverKit: rumble usb", packet, sizeof(packet));
+
+    uint32_t transferred = 0;
+    ret = driver->outputPipe->IO(driver->outputBuffer, sizeof(packet), &transferred, 0);
+    os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: rumble write ret=0x%x transferred=%u", ret, transferred);
+    return ret;
+}
+
 #if RECON_ENABLE_GUIDE_REPORT
 static void
 DispatchXboxGuidePulse(ReconDriver *driver, uint8_t sequence, uint64_t timestamp)
@@ -356,7 +385,7 @@ OpenUSBDataPath(IOService *provider, ReconDriver *driver, const struct recon_usb
 
     ret = IOBufferMemoryDescriptor::Create(
         kIOMemoryDirectionOut,
-        sizeof(kReconXboxInitPacket),
+        RECON_OUTPUT_BUFFER_SIZE,
         0,
         &driver->outputBuffer
     );
@@ -392,16 +421,16 @@ OpenUSBDataPath(IOService *provider, ReconDriver *driver, const struct recon_usb
         return ret;
     }
 
-    ret = driver->outputBuffer->SetLength(sizeof(kReconXboxInitPacket));
+    ret = GetBufferBytes(driver->outputBuffer, RECON_OUTPUT_BUFFER_SIZE, &driver->outputBytes);
     if (ret != kIOReturnSuccess) {
-        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: output SetLength failed ret=0x%x", ret);
+        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: output address failed ret=0x%x", ret);
         ReleaseUSBDataPath(driver);
         return ret;
     }
 
-    ret = GetBufferBytes(driver->outputBuffer, sizeof(kReconXboxInitPacket), &driver->outputBytes);
+    ret = driver->outputBuffer->SetLength(sizeof(kReconXboxInitPacket));
     if (ret != kIOReturnSuccess) {
-        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: output address failed ret=0x%x", ret);
+        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: output SetLength failed ret=0x%x", ret);
         ReleaseUSBDataPath(driver);
         return ret;
     }
@@ -576,6 +605,96 @@ IMPL(ReconDriver, Stop)
     os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: Stop provider=%p", provider);
     ReleaseUSBDataPath(this);
     return Stop(provider, SUPERDISPATCH);
+}
+
+kern_return_t
+ReconDriver::setReport(
+    IOMemoryDescriptor *report,
+    IOHIDReportType reportType,
+    IOOptionBits options,
+    uint32_t completionTimeout,
+    OSAction *action
+)
+{
+    uint8_t reportId = static_cast<uint8_t>(options & 0xff);
+    IOMemoryMap *map = nullptr;
+    uint64_t descriptorLength = 0;
+    kern_return_t ret = report != nullptr ? report->GetLength(&descriptorLength) : kIOReturnBadArgument;
+    if (ret != kIOReturnSuccess) {
+        os_log(
+            OS_LOG_DEFAULT,
+            "OpenRecon DriverKit: setReport length failed type=%u id=0x%02x timeout=%u action=%p ret=0x%x",
+            reportType,
+            reportId,
+            completionTimeout,
+            action,
+            ret
+        );
+        if (action != nullptr) {
+            CompleteReport(action, ret, 0);
+        }
+        return ret;
+    }
+
+    ret = report->CreateMapping(kIOMemoryMapReadOnly, 0, 0, 0, 0, &map);
+    if (ret != kIOReturnSuccess || map == nullptr) {
+        os_log(
+            OS_LOG_DEFAULT,
+            "OpenRecon DriverKit: setReport mapping failed type=%u id=0x%02x len=%llu ret=0x%x",
+            reportType,
+            reportId,
+            descriptorLength,
+            ret
+        );
+        if (action != nullptr) {
+            CompleteReport(action, ret, 0);
+        }
+        return ret != kIOReturnSuccess ? ret : kIOReturnNoMemory;
+    }
+
+    uint64_t mappedLength = map->GetLength();
+    if (mappedLength < descriptorLength) {
+        descriptorLength = mappedLength;
+    }
+    const uint8_t *reportBytes = reinterpret_cast<const uint8_t *>(map->GetAddress());
+    size_t reportLength = static_cast<size_t>(descriptorLength);
+    os_log(
+        OS_LOG_DEFAULT,
+        "OpenRecon DriverKit: setReport type=%u id=0x%02x options=0x%x timeout=%u action=%p len=%zu",
+        reportType,
+        reportId,
+        options,
+        completionTimeout,
+        action,
+        reportLength
+    );
+
+    if (reportBytes != nullptr && reportLength > 0) {
+        uint32_t loggedLength = reportLength > 0xffffffffu ? 0xffffffffu : static_cast<uint32_t>(reportLength);
+        LogRawBytes("OpenRecon DriverKit: setReport raw", reportBytes, loggedLength);
+    }
+
+    uint32_t actualByteCount = static_cast<uint32_t>(reportLength > 0xffffffffu ? 0xffffffffu : reportLength);
+    ret = kIOReturnSuccess;
+    if (reportType == kIOHIDReportTypeOutput) {
+        kern_return_t rumbleRet = DispatchXboxRumbleReport(this, reportBytes, reportLength, reportId);
+        if (rumbleRet == kIOReturnUnsupported) {
+            os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: unsupported output report id=0x%02x len=%zu ignored", reportId, reportLength);
+        } else {
+            ret = rumbleRet;
+            if (rumbleRet == kIOReturnSuccess) {
+                actualByteCount = RECON_XBOXONE_RUMBLE_USB_PACKET_LEN;
+            }
+        }
+    } else {
+        os_log(OS_LOG_DEFAULT, "OpenRecon DriverKit: non-output setReport type=%u ignored", reportType);
+    }
+
+    if (action != nullptr) {
+        CompleteReport(action, ret, actualByteCount);
+    }
+    map->release();
+    return ret;
 }
 
 void
