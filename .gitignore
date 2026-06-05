@@ -1,6 +1,8 @@
 usb_probe
 .build/
 dist/
+docs/superpowers/
+*.txt
 *.mobileprovision
 *.provisionprofile
 *.o
