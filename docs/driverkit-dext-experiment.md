@@ -11,9 +11,9 @@ native macOS game controller without the CoreHID virtual-device bridge.
 This branch is experimental. `main` remains the Phase 1 user-space CoreHID
 bridge.
 
-## Current Provisioning Profile
+## Current Provisioning Profiles
 
-Local profile: `recondext.provisionprofile`
+Local DriverKit extension profile: `recondext.provisionprofile`
 
 Decoded profile summary:
 
@@ -30,6 +30,20 @@ Profile entitlements include:
 - `com.apple.developer.driverkit.family.hid.device`
 - `com.apple.developer.driverkit.family.audio`
 - `com.apple.developer.driverkit.allow-any-userclient-access`
+- `com.apple.security.get-task-allow`
+
+Local host app profile: `recondriverapp.provisionprofile`
+
+Decoded profile summary:
+
+- Name: `recondriverapp`
+- Team ID: `Q6QPTTVS3D`
+- App identifier: `Q6QPTTVS3D.com.openrecon.recon-driver-app`
+- Bundle ID: `com.openrecon.recon-driver-app`
+
+Profile entitlements include:
+
+- `com.apple.developer.system-extension.install`
 - `com.apple.security.get-task-allow`
 
 ## First Experiment Scope
@@ -88,9 +102,11 @@ After scaffolding:
 make dext
 RECON_SIGN_IDENTITY="Apple Development: Aji Priyo Wibowo (F4G8L86C4P)" \
 RECON_DEXT_PROFILE="recondext.provisionprofile" \
-RECON_DRIVER_APP_PROFILE="recon-driver-app.provisionprofile" \
+RECON_DRIVER_APP_PROFILE="recondriverapp.provisionprofile" \
 make sign-dext
-build/driverkit/ReconDriverApp.app/Contents/MacOS/ReconDriverApp
+sudo rm -rf /Applications/ReconDriverApp.app
+sudo cp -R build/driverkit/ReconDriverApp.app /Applications/ReconDriverApp.app
+/Applications/ReconDriverApp.app/Contents/MacOS/ReconDriverApp
 systemextensionsctl list
 log stream --predicate 'eventMessage CONTAINS "OpenRecon" OR process CONTAINS "recon"'
 ```
@@ -102,23 +118,32 @@ Expected early success:
 - macOS prompts for or registers the system extension.
 - Logs show the driver starting against `10f5:7008`.
 
-## Current Local Blocker
+## Current Result
 
-The `.dext` profile `recondext.provisionprofile` is valid for:
+With the two provisioning profiles above, the host app can activate the
+DriverKit extension from `/Applications`.
 
-- `Q6QPTTVS3D.com.openrecon.recon-driver.dext`
+Verified activation state:
 
-The host app also needs a separate macOS development provisioning profile for:
+- `systemextensionsctl list` reports
+  `Q6QPTTVS3D com.openrecon.recon-driver.dext (0.1.0/1) ReconDriver [activated enabled]`.
+- Unified logs show `OpenRecon DriverKit: Start provider=... result=0x0`.
+- DriverKit logs show the service starting against
+  `Turtle Beach Recon Controller`.
 
-- `com.openrecon.recon-driver-app`
+This proves the `.dext` can be installed, activated, and matched to the
+controller by USB vendor/product ID. It does not yet read controller packets,
+publish a replacement HID gamepad, or integrate with Steam/macOS Game
+Controllers.
 
-That App ID must include:
+## Next DriverKit Work
 
-- `com.apple.developer.system-extension.install`
+The next useful slice is USB data-plane access:
 
-Without that host-app profile, launching `ReconDriverApp` is killed by AMFI with:
-
-```text
-No matching profile found
-Code has restricted entitlements, but the validation of its code signature failed
-```
+- Open the relevant USB interface(s) in DriverKit.
+- Discover interrupt endpoints and packet shape from the device.
+- Log raw input reports in the `.dext`.
+- Port the existing `ReconCore` decoder into the DriverKit path.
+- Decide whether to publish gamepad state through DriverKit HID or bridge it to
+  the existing CoreHID virtual gamepad until the Virtual HID entitlement is
+  granted.
