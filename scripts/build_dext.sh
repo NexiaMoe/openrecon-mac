@@ -8,13 +8,14 @@ DRIVERKIT_VERSION="${RECON_DRIVERKIT_VERSION:-25.0}"
 ARCH="${RECON_DRIVERKIT_ARCH:-arm64}"
 BUILD_DIR="${RECON_DRIVER_BUILD_DIR:-build/driverkit}"
 DERIVED_DIR="$BUILD_DIR/Derived"
+MODULE_CACHE_DIR="$DERIVED_DIR/ModuleCache"
 APP_DIR="$BUILD_DIR/ReconDriverApp.app"
 DEXT_ID="com.openrecon.recon-driver.dext"
-DEXT_DIR="$APP_DIR/Contents/Library/SystemExtensions/$DEXT_ID.dext"
+DEXT_DIR="$APP_DIR/Contents/Library/SystemExtensions/$DEXT_ID"
 DEXT_CONTENTS="$DEXT_DIR/Contents"
 
 rm -rf "$BUILD_DIR"
-mkdir -p "$DERIVED_DIR" "$DEXT_CONTENTS/MacOS" "$APP_DIR/Contents/MacOS"
+mkdir -p "$DERIVED_DIR" "$MODULE_CACHE_DIR" "$DEXT_CONTENTS/MacOS" "$APP_DIR/Contents/MacOS"
 
 xcrun iig \
   --def DriverKit/ReconDriver/ReconDriver.iig \
@@ -96,6 +97,7 @@ cp Resources/ReconDriverAppInfo.plist "$APP_DIR/Contents/Info.plist"
 
 swiftc \
   -target "$(uname -m)-apple-macos15.0" \
+  -module-cache-path "$MODULE_CACHE_DIR" \
   -framework Foundation \
   -framework SystemExtensions \
   -o "$APP_DIR/Contents/MacOS/ReconDriverApp" \

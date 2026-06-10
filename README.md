@@ -87,6 +87,27 @@ export RECON_DRIVER_APP_PROFILE="recondriverapp.provisionprofile"
 sh scripts/sign_dext.sh
 ```
 
+Sign it with Developer ID profiles for a release candidate:
+
+```sh
+export RECON_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export RECON_DEXT_PROFILE="OpenRecondriver.provisionprofile"
+export RECON_DRIVER_APP_PROFILE="OpenRecondriverapp.provisionprofile"
+make sign-dext-release
+```
+
+The Developer ID `.dext` profile is expected to restrict USB access to the
+physical Recon controller:
+
+```text
+idVendor = 4341
+idProduct = 28680
+```
+
+The signing script derives codesign entitlements from the selected provisioning
+profiles, so release builds do not add development-only entitlements such as
+`get-task-allow` unless they are present in the profile.
+
 Install and activate locally:
 
 ```sh
@@ -157,8 +178,8 @@ testing future virtual HID-only approaches.
 ## Roadmap
 
 - Keep the default path Xbox Series USB-compatible for input.
-- Use Apple's virtual HID entitlement, once granted, to test a fully controlled
-  virtual gamepad path with OpenRecon-owned `setReport` rumble routing.
+- Revisit Apple's virtual HID entitlement later if needed; it is not part of
+  the current approved release-signing path.
 - Keep DualShock/PlayStation-style HID identity as an optional experimental
   build flag only; it is backlog, not the default project direction.
 - Treat audio, chat mix, volume controls, mode button behavior, and back buttons

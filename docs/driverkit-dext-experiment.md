@@ -46,6 +46,42 @@ Profile entitlements include:
 - `com.apple.developer.system-extension.install`
 - `com.apple.security.get-task-allow`
 
+Developer ID driver profile: `OpenRecondriver.provisionprofile`
+
+Decoded profile summary:
+
+- Name: `OpenRecon-driver`
+- Team ID: `Q6QPTTVS3D`
+- App identifier: `Q6QPTTVS3D.com.openrecon.recon-driver.dext`
+- Bundle ID: `com.openrecon.recon-driver.dext`
+- USB transport scope: `idVendor = 4341`, `idProduct = 28680`
+
+Profile entitlements include:
+
+- `com.apple.developer.driverkit`
+- `com.apple.developer.driverkit.transport.usb`
+- `com.apple.developer.driverkit.transport.hid`
+- `com.apple.developer.driverkit.family.hid.device`
+- `com.apple.developer.driverkit.family.hid.eventservice`
+- `com.apple.developer.driverkit.family.audio`
+- `com.apple.developer.system-extension.install`
+
+Developer ID host app profile: `OpenRecondriverapp.provisionprofile`
+
+Decoded profile summary:
+
+- Name: `OpenRecon-driver-app`
+- Team ID: `Q6QPTTVS3D`
+- App identifier: `Q6QPTTVS3D.com.openrecon.recon-driver-app`
+- Bundle ID: `com.openrecon.recon-driver-app`
+
+Profile entitlements include:
+
+- `com.apple.developer.system-extension.install`
+
+The separate `com.apple.developer.hid.virtual.device` entitlement request was
+rejected as a duplicate request and is not part of this release path.
+
 ## First Experiment Scope
 
 Use only the DriverKit entitlements needed to prove USB matching:
@@ -109,6 +145,18 @@ sudo cp -R build/driverkit/ReconDriverApp.app /Applications/ReconDriverApp.app
 /Applications/ReconDriverApp.app/Contents/MacOS/ReconDriverApp
 systemextensionsctl list
 log stream --predicate 'eventMessage CONTAINS "OpenRecon" OR process CONTAINS "recon"'
+```
+
+Developer ID release-candidate signing:
+
+```sh
+make dext
+RECON_SIGN_IDENTITY="Developer ID Application: Aji Priyo Wibowo (Q6QPTTVS3D)" \
+RECON_DEXT_PROFILE="OpenRecondriver.provisionprofile" \
+RECON_DRIVER_APP_PROFILE="OpenRecondriverapp.provisionprofile" \
+make sign-dext-release
+codesign --verify --verbose=4 build/driverkit/ReconDriverApp.app
+codesign --display --entitlements :- build/driverkit/ReconDriverApp.app/Contents/Library/SystemExtensions/com.openrecon.recon-driver.dext
 ```
 
 Expected early success:

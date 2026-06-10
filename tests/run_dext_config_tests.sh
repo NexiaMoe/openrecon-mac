@@ -42,6 +42,14 @@ rg -F -q 'RECON_OUTPUT_BUFFER_SIZE' DriverKit/ReconDriver/ReconDriver.cpp
 rg -F -q '%{public}s len=%u bytes=%{public}s' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_DRIVER_CFLAGS' scripts/build_dext.sh
 rg -q 'RECON_DRIVER_CXXFLAGS' scripts/build_dext.sh
+rg -q 'SystemExtensions/\$DEXT_ID"' scripts/build_dext.sh
+rg -q 'SystemExtensions/\$DEXT_ID"' scripts/sign_dext.sh
+rg -q 'RECON_SIGN_MODE' scripts/sign_dext.sh
+rg -q 'OpenRecondriver\.provisionprofile' scripts/sign_dext.sh
+rg -q 'OpenRecondriverapp\.provisionprofile' scripts/sign_dext.sh
+rg -q 'openssl cms -inform DER -verify -noverify' scripts/sign_dext.sh
+rg -q "Print :Entitlements" scripts/sign_dext.sh
+rg -q 'codesign --display --entitlements :- "\$APP_DIR"' scripts/sign_dext.sh
 rg -q 'SetStringProperty\(description, "ProductCategory", "HID"\)' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_ENABLE_GUIDE_REPORT' DriverKit/ReconDriver/ReconDriver.cpp
 
