@@ -159,6 +159,29 @@ codesign --verify --verbose=4 build/driverkit/ReconDriverApp.app
 codesign --display --entitlements :- build/driverkit/ReconDriverApp.app/Contents/Library/SystemExtensions/com.openrecon.recon-driver.dext
 ```
 
+Release packaging without notarization credentials:
+
+```sh
+make package-release
+```
+
+This creates a Developer ID-signed zip and a notary upload zip under
+`build/release`.
+
+Notarized release packaging:
+
+```sh
+xcrun notarytool store-credentials openrecon-notary \
+  --apple-id "you@example.com" \
+  --team-id "Q6QPTTVS3D" \
+  --password "app-specific-password"
+RECON_NOTARY_PROFILE="openrecon-notary" make package-release
+```
+
+The package script submits the notary upload zip with `notarytool --wait`,
+staples the accepted ticket to `ReconDriverApp.app`, validates the stapled app,
+and creates `build/release/OpenRecon-<version>-macos-notarized.zip`.
+
 Expected early success:
 
 - The host app builds.

@@ -108,6 +108,41 @@ The signing script derives codesign entitlements from the selected provisioning
 profiles, so release builds do not add development-only entitlements such as
 `get-task-allow` unless they are present in the profile.
 
+Package the Developer ID-signed app:
+
+```sh
+make package-release
+```
+
+Without notarization credentials this creates:
+
+```text
+build/release/OpenRecon-<version>-developer-id.zip
+build/release/OpenRecon-<version>-notary-upload.zip
+```
+
+For a full notarization run, first store credentials in Keychain:
+
+```sh
+xcrun notarytool store-credentials openrecon-notary \
+  --apple-id "you@example.com" \
+  --team-id "TEAMID" \
+  --password "app-specific-password"
+```
+
+Then submit, wait, staple, and create the final release zip:
+
+```sh
+export RECON_NOTARY_PROFILE="openrecon-notary"
+make package-release
+```
+
+Successful notarization creates:
+
+```text
+build/release/OpenRecon-<version>-macos-notarized.zip
+```
+
 Install and activate locally:
 
 ```sh
