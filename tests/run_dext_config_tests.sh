@@ -49,11 +49,15 @@ rg -q 'OpenRecondriver\.provisionprofile' scripts/sign_dext.sh
 rg -q 'OpenRecondriverapp\.provisionprofile' scripts/sign_dext.sh
 rg -q 'openssl cms -inform DER -verify -noverify' scripts/sign_dext.sh
 rg -q "Print :Entitlements" scripts/sign_dext.sh
+rg -q 'APP_CODESIGN_FLAGS="--timestamp --options runtime"' scripts/sign_dext.sh
 rg -q 'codesign --display --entitlements :- "\$APP_DIR"' scripts/sign_dext.sh
 rg -q 'RECON_NOTARY_PROFILE' scripts/package_release.sh
 rg -q 'xcrun notarytool submit' scripts/package_release.sh
+rg -q 'Print :status' scripts/package_release.sh
+rg -q 'Notary status: \$status' scripts/package_release.sh
+rg -q 'status" != "Accepted"' scripts/package_release.sh
 rg -q 'xcrun stapler staple "\$APP_DIR"' scripts/package_release.sh
-rg -q 'ditto -c -k --keepParent "\$APP_DIR"' scripts/package_release.sh
+rg -q 'ditto -c -k --norsrc --keepParent "\$APP_DIR"' scripts/package_release.sh
 rg -q 'SetStringProperty\(description, "ProductCategory", "HID"\)' DriverKit/ReconDriver/ReconDriver.cpp
 rg -q 'RECON_ENABLE_GUIDE_REPORT' DriverKit/ReconDriver/ReconDriver.cpp
 

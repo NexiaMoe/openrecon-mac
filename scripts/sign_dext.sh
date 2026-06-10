@@ -69,10 +69,14 @@ case "$SIGN_MODE" in
   development)
     DEXT_PROFILE="${RECON_DEXT_PROFILE:-recondext.provisionprofile}"
     APP_PROFILE="${RECON_DRIVER_APP_PROFILE:-recondriverapp.provisionprofile}"
+    DEXT_CODESIGN_FLAGS=""
+    APP_CODESIGN_FLAGS=""
     ;;
   developer-id)
     DEXT_PROFILE="${RECON_DEXT_PROFILE:-OpenRecondriver.provisionprofile}"
     APP_PROFILE="${RECON_DRIVER_APP_PROFILE:-OpenRecondriverapp.provisionprofile}"
+    DEXT_CODESIGN_FLAGS="--timestamp"
+    APP_CODESIGN_FLAGS="--timestamp --options runtime"
     ;;
   *)
     echo "Unsupported RECON_SIGN_MODE '$SIGN_MODE'; use development, developer-id, or auto." >&2
@@ -128,11 +132,11 @@ require_entitlement "Driver host app" "$APP_PROFILE_PLIST" "com.apple.developer.
 
 cp "$DEXT_PROFILE" "$DEXT_DIR/Contents/embedded.provisionprofile"
 extract_entitlements "$PROFILE_PLIST" "$DEXT_ENTITLEMENTS"
-codesign --force --sign "$RECON_SIGN_IDENTITY" --entitlements "$DEXT_ENTITLEMENTS" "$DEXT_DIR"
+codesign --force --sign "$RECON_SIGN_IDENTITY" $DEXT_CODESIGN_FLAGS --entitlements "$DEXT_ENTITLEMENTS" "$DEXT_DIR"
 
 cp "$APP_PROFILE" "$APP_DIR/Contents/embedded.provisionprofile"
 extract_entitlements "$APP_PROFILE_PLIST" "$APP_ENTITLEMENTS"
-codesign --force --sign "$RECON_SIGN_IDENTITY" --entitlements "$APP_ENTITLEMENTS" "$APP_DIR"
+codesign --force --sign "$RECON_SIGN_IDENTITY" $APP_CODESIGN_FLAGS --entitlements "$APP_ENTITLEMENTS" "$APP_DIR"
 
 codesign --verify --verbose=4 "$DEXT_DIR"
 codesign --verify --verbose=4 "$APP_DIR"

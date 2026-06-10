@@ -9,6 +9,36 @@ PRODUCT_NAME="${RECON_RELEASE_PRODUCT_NAME:-OpenRecon}"
 NOTARY_TIMEOUT="${RECON_NOTARY_TIMEOUT:-30m}"
 DEXT_ID="com.openrecon.recon-driver.dext"
 DEXT_DIR="$APP_DIR/Contents/Library/SystemExtensions/$DEXT_ID"
+NOTARY_RESULT_PLIST="/tmp/recon_notary_result_$$.plist"
+
+cleanup() {
+  rm -f "$NOTARY_RESULT_PLIST"
+}
+trap cleanup EXIT
+
+check_notary_result() {
+  status="$(/usr/libexec/PlistBuddy -c 'Print :status' "$NOTARY_RESULT_PLIST")"
+  submission_id="$(/usr/libexec/PlistBuddy -c 'Print :id' "$NOTARY_RESULT_PLIST")"
+
+  echo "Notary submission id: $submission_id"
+  echo "Notary status: $status"
+
+  if [ "$status" != "Accepted" ]; then
+    echo "Notarization failed; fetching notary log." >&2
+    if [ "${RECON_NOTARY_PROFILE:-}" != "" ]; then
+      xcrun notarytool log "$submission_id" --keychain-profile "$RECON_NOTARY_PROFILE" >&2 || true
+    elif [ "${RECON_NOTARY_KEY:-}" != "" ] && [ "${RECON_NOTARY_KEY_ID:-}" != "" ]; then
+      if [ "${RECON_NOTARY_ISSUER:-}" != "" ]; then
+        xcrun notarytool log "$submission_id" --key "$RECON_NOTARY_KEY" --key-id "$RECON_NOTARY_KEY_ID" --issuer "$RECON_NOTARY_ISSUER" >&2 || true
+      else
+        xcrun notarytool log "$submission_id" --key "$RECON_NOTARY_KEY" --key-id "$RECON_NOTARY_KEY_ID" >&2 || true
+      fi
+    elif [ "${RECON_NOTARY_APPLE_ID:-}" != "" ] && [ "${RECON_NOTARY_PASSWORD:-}" != "" ] && [ "${RECON_NOTARY_TEAM_ID:-}" != "" ]; then
+      xcrun notarytool log "$submission_id" --apple-id "$RECON_NOTARY_APPLE_ID" --password "$RECON_NOTARY_PASSWORD" --team-id "$RECON_NOTARY_TEAM_ID" >&2 || true
+    fi
+    exit 4
+  fi
+}
 
 if [ ! -d "$APP_DIR" ]; then
   echo "Release app not found: $APP_DIR" >&2
@@ -35,10 +65,10 @@ notarized_zip="$DIST_DIR/$PRODUCT_NAME-$release_version-macos-notarized.zip"
 codesign --verify --verbose=4 "$DEXT_DIR"
 codesign --verify --verbose=4 "$APP_DIR"
 
-rm -f "$upload_zip" "$developer_id_zip" "$notarized_zip"
+rm -f "$upload_zip" "$developer_id_zip"
 
-ditto -c -k --keepParent "$APP_DIR" "$upload_zip"
-ditto -c -k --keepParent "$APP_DIR" "$developer_id_zip"
+ditto -c -k --norsrc --keepParent "$APP_DIR" "$upload_zip"
+ditto -c -k --norsrc --keepParent "$APP_DIR" "$developer_id_zip"
 
 echo "Created Developer ID package:"
 echo "$developer_id_zip"
@@ -52,7 +82,9 @@ if [ "${RECON_NOTARY_PROFILE:-}" != "" ]; then
   xcrun notarytool submit "$upload_zip" \
     --keychain-profile "$RECON_NOTARY_PROFILE" \
     --wait \
-    --timeout "$NOTARY_TIMEOUT"
+    --timeout "$NOTARY_TIMEOUT" \
+    --output-format plist > "$NOTARY_RESULT_PLIST"
+  check_notary_result
   notarized=1
 elif [ "${RECON_NOTARY_KEY:-}" != "" ] && [ "${RECON_NOTARY_KEY_ID:-}" != "" ]; then
   if [ "${RECON_NOTARY_ISSUER:-}" != "" ]; then
@@ -61,14 +93,17 @@ elif [ "${RECON_NOTARY_KEY:-}" != "" ] && [ "${RECON_NOTARY_KEY_ID:-}" != "" ]; 
       --key-id "$RECON_NOTARY_KEY_ID" \
       --issuer "$RECON_NOTARY_ISSUER" \
       --wait \
-      --timeout "$NOTARY_TIMEOUT"
+      --timeout "$NOTARY_TIMEOUT" \
+      --output-format plist > "$NOTARY_RESULT_PLIST"
   else
     xcrun notarytool submit "$upload_zip" \
       --key "$RECON_NOTARY_KEY" \
       --key-id "$RECON_NOTARY_KEY_ID" \
       --wait \
-      --timeout "$NOTARY_TIMEOUT"
+      --timeout "$NOTARY_TIMEOUT" \
+      --output-format plist > "$NOTARY_RESULT_PLIST"
   fi
+  check_notary_result
   notarized=1
 elif [ "${RECON_NOTARY_APPLE_ID:-}" != "" ] && [ "${RECON_NOTARY_PASSWORD:-}" != "" ] && [ "${RECON_NOTARY_TEAM_ID:-}" != "" ]; then
   xcrun notarytool submit "$upload_zip" \
@@ -76,7 +111,9 @@ elif [ "${RECON_NOTARY_APPLE_ID:-}" != "" ] && [ "${RECON_NOTARY_PASSWORD:-}" !=
     --password "$RECON_NOTARY_PASSWORD" \
     --team-id "$RECON_NOTARY_TEAM_ID" \
     --wait \
-    --timeout "$NOTARY_TIMEOUT"
+    --timeout "$NOTARY_TIMEOUT" \
+    --output-format plist > "$NOTARY_RESULT_PLIST"
+  check_notary_result
   notarized=1
 fi
 
@@ -87,9 +124,10 @@ if [ "$notarized" = "0" ]; then
   exit 0
 fi
 
+rm -f "$notarized_zip"
 xcrun stapler staple "$APP_DIR"
 xcrun stapler validate "$APP_DIR"
-ditto -c -k --keepParent "$APP_DIR" "$notarized_zip"
+ditto -c -k --norsrc --keepParent "$APP_DIR" "$notarized_zip"
 
 echo
 echo "Created notarized release package:"
